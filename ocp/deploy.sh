@@ -13,6 +13,9 @@ oc whoami >/dev/null 2>&1 || stop "Log in first with: oc login"
 [ -f "$CFG" ] || stop "No $CFG. Copy spectrumVirtualize.example.yml to $CFG and put your arrays in it."
 grep -v '^[[:space:]]*#' "$CFG" | grep -q CHANGE_ME && stop "$CFG still has CHANGE_ME in it."
 grep -q '^extra_labels' "$CFG" && stop "Remove extra_labels from $CFG."
+# YAML needs every array entry to start at the same column.
+badline=$(awk '/^[ \t]*#/{next} /\t/{print NR; exit} /^ *- /{match($0,/^ */); if(n==""){n=RLENGTH} else if(RLENGTH!=n){print NR; exit}}' "$CFG")
+[ -z "$badline" ] || stop "Line $badline of $CFG is out of line. Every array must start with the same number of spaces as the first one (two spaces, then a dash), with no tabs."
 COUNT=$(grep -v '^[[:space:]]*#' "$CFG" | grep -c 'ipAddress:')
 [ "$COUNT" -gt 0 ] || stop "No arrays found in $CFG."
 echo "Cluster: $(oc whoami --show-server)   Project: $NS   Arrays: $COUNT"

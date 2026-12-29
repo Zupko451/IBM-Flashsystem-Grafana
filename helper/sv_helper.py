@@ -354,9 +354,18 @@ class Exporter:
         return fams.values()
 
 
+def read_targets(path):
+    try:
+        with open(path) as fh:
+            return (yaml.safe_load(fh) or {}).get("targets") or []
+    except yaml.YAMLError as e:                 # say where, never what: the file holds passwords
+        mark = getattr(e, "problem_mark", None)
+        where = f" near line {mark.line + 1}" if mark else ""
+        raise SystemExit(f"{path}: the layout is wrong{where}. Check the spaces at the start of the line.") from None
+
+
 def load(path):
-    with open(path) as fh:
-        targets = (yaml.safe_load(fh) or {}).get("targets") or []
+    targets = read_targets(path)
     for i, t in enumerate(targets, 1):
         for key in ("ipAddress", "userid", "password"):
             if not t.get(key):
@@ -368,8 +377,7 @@ def load(path):
 
 def split(index, out):
     """Write a config holding one array only. On OpenShift each IBM exporter pod gets its own array."""
-    with open(CONFIG) as fh:
-        targets = (yaml.safe_load(fh) or {}).get("targets") or []
+    targets = read_targets(CONFIG)
     if index >= len(targets):
         raise SystemExit(f"no array number {index + 1} in the config; {len(targets)} listed")
     with open(out, "w") as fh:

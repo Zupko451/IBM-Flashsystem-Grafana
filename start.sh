@@ -13,6 +13,9 @@ podman compose version >/dev/null 2>&1 || stop "No compose tool found. On a Mac:
 grep -v '^[[:space:]]*#' "$CFG" | grep -q CHANGE_ME && stop "$CFG still has CHANGE_ME in it."
 grep -q '^extra_labels' "$CFG" && stop "Remove extra_labels from $CFG. It makes IBM's exporter mix up node names."
 
+# YAML needs every array entry to start at the same column.
+badline=$(awk '/^[ \t]*#/{next} /\t/{print NR; exit} /^ *- /{match($0,/^ */); if(n==""){n=RLENGTH} else if(RLENGTH!=n){print NR; exit}}' "$CFG")
+[ -z "$badline" ] || stop "Line $badline of $CFG is out of line. Every array must start with the same number of spaces as the first one (two spaces, then a dash), with no tabs."
 IPS=$(grep -v '^[[:space:]]*#' "$CFG" | sed -n 's/.*ipAddress:[[:space:]]*["'\'']*\([^][:space:],}"'\'']*\).*/\1/p')
 [ -n "$IPS" ] || stop "No ipAddress found in $CFG."
 echo "Checking arrays on port 7443 (no login is sent)..."
@@ -29,6 +32,9 @@ fi
 
 echo "Starting one exporter per array ($COUNT)..."
 podman compose down >/dev/null 2>&1            # keeps the history; clears exporters for removed arrays
+LEFT=$(podman ps -aq --filter name='^fs-grafana_')   # containers another copy of this kit left behind
+[ -z "$LEFT" ] || podman rm -f $LEFT >/dev/null 2>&1
+podman pod rm -f pod_fs-grafana >/dev/null 2>&1      # history is in volumes, which stay
 mkdir -p targets
 {
   echo "# Written by start.sh. Don't edit; it's replaced every time."

@@ -6,7 +6,7 @@ targets:
     userid: CHANGE_ME
     password: 'CHANGE_ME'
     VerifyCert: false
-# More arrays with the same login (remove the # to use):
+# More arrays with the same login. Delete only the #, and keep the two spaces before the dash:
 #  - {<<: *login, ipAddress: 10.0.0.11}
 # An array with its own login:
 #  - {<<: *login, ipAddress: 10.0.0.12, userid: 'other', password: 'other'}

@@ -43,6 +43,8 @@ It checks that the arrays answer, starts one exporter per array and tells you wh
 | Stop and delete the history | `podman compose down -v` |
 | After a reboot (Mac) | `podman machine start`, then `./start.sh` |
 
+Keep only one copy of this folder. Running commands from an older copy can leave containers behind; `./start.sh` clears them.
+
 ## Which arrays
 There's no model check. It should work on FlashSystem and SVC systems that run IBM Storage Virtualize and
 answer REST on port 7443. The helper skips commands an array doesn't have. PBR needs code 8.5.2 or later.
