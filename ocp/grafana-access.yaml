@@ -1,0 +1,13 @@
+# Only if Grafana reads from OpenShift and has no data source for it yet. Needs cluster-admin.
+# Note: this token can read metrics for the whole cluster, not just FlashSystem.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: grafana-reader, labels: {part-of: flashsystem-monitoring}}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-reader-token
+  labels: {part-of: flashsystem-monitoring}
+  annotations: {kubernetes.io/service-account.name: grafana-reader}
+type: kubernetes.io/service-account-token

@@ -1,0 +1,12 @@
+# Copy to spectrumVirtualize.yml, then edit the copy. Use spaces, not tabs.
+# Use a Monitor-role account. ipAddress is the cluster management IP, not a node service IP.
+targets:
+  - &login
+    ipAddress: 10.0.0.10
+    userid: CHANGE_ME
+    password: 'CHANGE_ME'
+    VerifyCert: false
+# More arrays with the same login (remove the # to use):
+#  - {<<: *login, ipAddress: 10.0.0.11}
+# An array with its own login:
+#  - {<<: *login, ipAddress: 10.0.0.12, userid: 'other', password: 'other'}

@@ -1,0 +1,9 @@
+global: {scrape_interval: 60s, scrape_timeout: 30s}
+scrape_configs:
+  - job_name: flashsystem              # one exporter per array; list written by start.sh
+    file_sd_configs: [{files: [/etc/prometheus/targets/exporters.json]}]
+    metric_relabel_configs:            # keep charts continuous when arrays are added or reordered
+      - {source_labels: [__name__], regex: '(system|node|mdiskgrp)_.*', action: keep}
+      - {regex: 'instance|address', action: labeldrop}
+  - job_name: flashsystem-helper
+    static_configs: [{targets: ["helper:9120"]}]

@@ -1,0 +1,1807 @@
+{
+ "title": "FlashSystem basics",
+ "uid": "fs-basics",
+ "schemaVersion": 39,
+ "refresh": "1m",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds",
+    "type": "datasource",
+    "query": "prometheus"
+   },
+   {
+    "name": "array",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds}"
+    },
+    "query": "label_values(fs_up, resource)",
+    "refresh": 2,
+    "includeAll": true,
+    "multi": true,
+    "allValue": ".*",
+    "current": {
+     "text": "All",
+     "value": "$__all"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "type": "row",
+   "title": "System Health",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "id": 101
+  },
+  {
+   "type": "stat",
+   "title": "Array status",
+   "description": "DOWN means the array didn't answer or rejected the login.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e7079",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 0
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "DOWN",
+         "color": "red"
+        },
+        "1": {
+         "text": "UP",
+         "color": "green"
+        }
+       }
+      }
+     ],
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_up{resource=~\"$array\"}",
+     "legendFormat": "{{resource}}",
+     "instant": true
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 7,
+    "h": 5
+   },
+   "id": 102
+  },
+  {
+   "type": "stat",
+   "title": "Performance data",
+   "description": "Collected separately for each array. MISSING means that array's exporter isn't delivering performance data.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e7079",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 0
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "MISSING",
+         "color": "red"
+        },
+        "1": {
+         "text": "OK",
+         "color": "green"
+        }
+       }
+      }
+     ],
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "group by (resource) (system_vdisk_io{resource=~\"$array\"}) or 0 * group by (resource) (fs_up{resource=~\"$array\"})",
+     "legendFormat": "{{resource}}",
+     "instant": true
+    }
+   ],
+   "gridPos": {
+    "x": 7,
+    "y": 1,
+    "w": 5,
+    "h": 5
+   },
+   "id": 130
+  },
+  {
+   "type": "stat",
+   "title": "Failed parts",
+   "description": "Nodes, enclosures, canisters, power supplies, batteries, drives, RAID arrays and pools.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e7079",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 0
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [],
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(fs_component_state{resource=~\"$array\"} == 2) or (0 * count(fs_up{resource=~\"$array\"}))",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 4,
+    "h": 5
+   },
+   "id": 103
+  },
+  {
+   "type": "stat",
+   "title": "Parts with a warning",
+   "description": "Degraded, syncing or battery near end of life.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e7079",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 0
+       },
+       {
+        "color": "yellow",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [],
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(fs_component_state{resource=~\"$array\"} == 1) or (0 * count(fs_up{resource=~\"$array\"}))",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 4,
+    "h": 5
+   },
+   "id": 104
+  },
+  {
+   "type": "stat",
+   "title": "Unfixed alerts",
+   "description": "Alerts in the event logs not yet marked fixed.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#6e7079",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 0
+       },
+       {
+        "color": "yellow",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [],
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(fs_unfixed_alerts{resource=~\"$array\"})",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "gridPos": {
+    "x": 20,
+    "y": 1,
+    "w": 4,
+    "h": 5
+   },
+   "id": 105
+  },
+  {
+   "type": "table",
+   "title": "Parts needing attention",
+   "description": "Empty when all hardware is healthy.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Severity"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "OK",
+            "color": "green"
+           },
+           "1": {
+            "text": "Warning",
+            "color": "yellow"
+           },
+           "2": {
+            "text": "Failed",
+            "color": "red"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "yellow",
+           "value": 1
+          },
+          {
+           "color": "red",
+           "value": 2
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_component_state{resource=~\"$array\"} > 0",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "kind": "Type",
+       "component": "Part",
+       "state": "State",
+       "Value": "Severity"
+      },
+      "indexByName": {
+       "resource": 0,
+       "kind": 1,
+       "component": 2,
+       "state": 3,
+       "Value": 4
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 7
+   },
+   "id": 106
+  },
+  {
+   "type": "table",
+   "title": "Unfixed alerts",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Count"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": []
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Array"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 95
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Error code"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 85
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Object"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 80
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Name"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Count"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 60
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Description"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_alert{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "error_code": "Error code",
+       "object_type": "Object",
+       "object_name": "Name",
+       "description": "Description",
+       "Value": "Count"
+      },
+      "indexByName": {
+       "resource": 0,
+       "error_code": 1,
+       "object_type": 2,
+       "object_name": 3,
+       "description": 4,
+       "Value": 5
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 7
+   },
+   "id": 107
+  },
+  {
+   "type": "row",
+   "title": "Performance",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 24,
+    "h": 1
+   },
+   "id": 108
+  },
+  {
+   "id": 1,
+   "title": "Volume IOPS",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "iops",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "system_vdisk_r_io{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} read"
+    },
+    {
+     "refId": "B",
+     "expr": "system_vdisk_w_io{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} write"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Volume latency",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "system_vdisk_r_ms{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} read"
+    },
+    {
+     "refId": "B",
+     "expr": "system_vdisk_w_ms{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} write"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Volume throughput",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "MBs",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "system_vdisk_r_mb{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} read"
+    },
+    {
+     "refId": "B",
+     "expr": "system_vdisk_w_mb{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} write"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Node CPU",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "node_cpu_pc{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} {{node}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Volume latency by node",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "node_vdisk_ms{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} {{node}}"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 12,
+    "h": 8
+   },
+   "id": 113
+  },
+  {
+   "id": 6,
+   "title": "Write cache",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 30,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "system_write_cache_pc{resource=~\"$array\"}",
+     "legendFormat": "{{resource}}"
+    }
+   ]
+  },
+  {
+   "type": "row",
+   "title": "Capacity",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 38,
+    "w": 24,
+    "h": 1
+   },
+   "id": 115
+  },
+  {
+   "id": 5,
+   "title": "Physical capacity used",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "system_physical_capacity_used_percent{resource=~\"$array\"}",
+     "legendFormat": "{{resource}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Pool space used",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "100 * (1 - mdiskgrp_free_capacity{resource=~\"$array\"} / (mdiskgrp_capacity{resource=~\"$array\"} > 0))",
+     "legendFormat": "{{resource}} {{name}}"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   },
+   "id": 117
+  },
+  {
+   "type": "row",
+   "title": "Replication (policy-based)",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 47,
+    "w": 24,
+    "h": 1
+   },
+   "id": 118
+  },
+  {
+   "type": "table",
+   "title": "Replication status",
+   "description": "Empty when no volume group has a replication policy. Independent access also shows as not running.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Running"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "No",
+            "color": "red"
+           },
+           "1": {
+            "text": "Yes",
+            "color": "green"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "green",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_replication_running{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "link": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "volume_group": "Volume group",
+       "policy": "Policy",
+       "state": "State",
+       "Value": "Running"
+      },
+      "indexByName": {
+       "resource": 0,
+       "volume_group": 1,
+       "policy": 2,
+       "state": 3,
+       "Value": 4
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 48,
+    "w": 12,
+    "h": 7
+   },
+   "id": 119
+  },
+  {
+   "type": "table",
+   "title": "RPO met",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Within RPO"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "No",
+            "color": "red"
+           },
+           "1": {
+            "text": "Yes",
+            "color": "green"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "green",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_replication_within_rpo{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "volume_group": "Volume group",
+       "policy": "Policy",
+       "recovery_system": "Recovery system",
+       "Value": "Within RPO"
+      },
+      "indexByName": {
+       "resource": 0,
+       "volume_group": 1,
+       "policy": 2,
+       "recovery_system": 3,
+       "Value": 4
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 48,
+    "w": 12,
+    "h": 7
+   },
+   "id": 120
+  },
+  {
+   "type": "timeseries",
+   "title": "Current recovery point",
+   "description": "Raw value from the array. Check the unit against the GUI before relying on it.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_replication_recovery_point{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} {{volume_group}}"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 55,
+    "w": 12,
+    "h": 8
+   },
+   "id": 121
+  },
+  {
+   "type": "table",
+   "title": "Partnerships",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Up"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "No",
+            "color": "red"
+           },
+           "1": {
+            "text": "Yes",
+            "color": "green"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "green",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_partnership_up{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "partner": "Partner",
+       "state": "State",
+       "Value": "Up"
+      },
+      "indexByName": {
+       "resource": 0,
+       "partner": 1,
+       "state": 2,
+       "Value": 3
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 55,
+    "w": 12,
+    "h": 8
+   },
+   "id": 122
+  },
+  {
+   "type": "row",
+   "title": "Hardware and connections",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 63,
+    "w": 24,
+    "h": 1
+   },
+   "id": 123
+  },
+  {
+   "type": "timeseries",
+   "title": "Power",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (resource) (fs_power_watts{resource=~\"$array\"})",
+     "legendFormat": "{{resource}}"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 64,
+    "w": 12,
+    "h": 8
+   },
+   "id": 124
+  },
+  {
+   "type": "timeseries",
+   "title": "Temperature",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_temperature_celsius{resource=~\"$array\"}",
+     "legendFormat": "{{resource}} enclosure {{enclosure}}"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 64,
+    "w": 12,
+    "h": 8
+   },
+   "id": 125
+  },
+  {
+   "type": "table",
+   "title": "RAID redundancy left",
+   "description": "How many more drive failures each RAID array can take.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Failures tolerated"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": []
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "yellow",
+           "value": 1
+          },
+          {
+           "color": "green",
+           "value": 2
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_raid_redundancy{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "array": "RAID array",
+       "pool": "Pool",
+       "level": "Level",
+       "Value": "Failures tolerated"
+      },
+      "indexByName": {
+       "resource": 0,
+       "array": 1,
+       "pool": 2,
+       "level": 3,
+       "Value": 4
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 72,
+    "w": 12,
+    "h": 7
+   },
+   "id": 126
+  },
+  {
+   "type": "table",
+   "title": "Hosts and FC ports not connected",
+   "description": "Often normal in a lab, for example a powered-off host. Not counted as a failure above.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Severity"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "OK",
+            "color": "green"
+           },
+           "1": {
+            "text": "Warning",
+            "color": "yellow"
+           },
+           "2": {
+            "text": "Failed",
+            "color": "red"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "yellow",
+           "value": 1
+          },
+          {
+           "color": "red",
+           "value": 2
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_connection_state{resource=~\"$array\"} > 0",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "kind": "Type",
+       "component": "Name",
+       "state": "State",
+       "Value": "Severity"
+      },
+      "indexByName": {
+       "resource": 0,
+       "kind": 1,
+       "component": 2,
+       "state": 3,
+       "Value": 4
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 72,
+    "w": 12,
+    "h": 7
+   },
+   "id": 127
+  },
+  {
+   "type": "table",
+   "title": "Arrays",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_info{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "Value": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "product": "Model",
+       "code_level": "Code level"
+      },
+      "indexByName": {
+       "resource": 0,
+       "product": 1,
+       "code_level": 2
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 79,
+    "w": 12,
+    "h": 7
+   },
+   "id": 128
+  },
+  {
+   "type": "table",
+   "title": "Volumes by status",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing to report (if Array status says No data, the helper is not collecting)"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Volumes"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": []
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "fs_volumes{resource=~\"$array\"}",
+     "format": "table",
+     "instant": true
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "__name__": true,
+       "instance": true,
+       "job": true,
+       "namespace": true,
+       "prometheus": true,
+       "prometheus_replica": true,
+       "pod": true,
+       "service": true,
+       "container": true,
+       "endpoint": true
+      },
+      "renameByName": {
+       "resource": "Array",
+       "status": "Status",
+       "Value": "Volumes"
+      },
+      "indexByName": {
+       "resource": 0,
+       "status": 1,
+       "Value": 2
+      }
+     }
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 79,
+    "w": 12,
+    "h": 7
+   },
+   "id": 129
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+FROM docker.io/library/python:3.12-slim
+RUN pip install --no-cache-dir prometheus_client==0.21.1 PyYAML==6.0.2 requests==2.32.3
+COPY sv_helper.py /app/sv_helper.py
+USER 1001
+EXPOSE 9120
+ENTRYPOINT ["python", "-u", "/app/sv_helper.py"]

@@ -1,0 +1,31 @@
+# Tells OpenShift's Prometheus to collect from both services. Pod-specific labels are dropped so a
+# pod restart doesn't break the charts.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sv-exporter
+  labels: {part-of: flashsystem-monitoring}
+spec:
+  selector: {matchLabels: {app: sv-exporter}}
+  endpoints:
+    - port: metrics
+      interval: 60s
+      scrapeTimeout: 30s
+      metricRelabelings:
+        - {sourceLabels: [__name__], regex: '(system|node|mdiskgrp)_.*', action: keep}
+        - {regex: 'pod|instance|container|endpoint|service', action: labeldrop}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sv-helper
+  labels: {part-of: flashsystem-monitoring}
+spec:
+  selector: {matchLabels: {app: sv-helper}}
+  endpoints:
+    - port: metrics
+      interval: 60s
+      scrapeTimeout: 30s
+      metricRelabelings:
+        - {sourceLabels: [__name__], regex: 'fs_.*', action: keep}
+        - {regex: 'pod|instance|container|endpoint|service', action: labeldrop}

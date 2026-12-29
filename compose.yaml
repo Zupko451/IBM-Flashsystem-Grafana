@@ -1,0 +1,30 @@
+name: fs-grafana
+# Start with ./start.sh. It adds one more exporter for each extra array (in compose.override.yaml),
+# so an array that stops answering can't affect the others.
+services:
+  exporter:
+    build: {context: ., dockerfile: Containerfile.local}
+    image: localhost/fs-grafana-exporter:local
+    environment: {ARRAY: "0"}
+    volumes: ["./spectrumVirtualize.yml:/etc/sv/spectrumVirtualize.yml:ro,z"]
+    restart: unless-stopped
+  helper:
+    build: {context: ./helper, dockerfile: Containerfile}
+    volumes: ["./spectrumVirtualize.yml:/etc/sv/spectrumVirtualize.yml:ro,z"]
+    ports: ["127.0.0.1:9120:9120"]
+    restart: unless-stopped
+  prometheus:
+    image: docker.io/prom/prometheus:v3.1.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=30d]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro,z", "./targets:/etc/prometheus/targets:ro,z", "prom:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+  grafana:
+    image: docker.io/grafana/grafana:11.4.0
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro,z
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro,z
+      - graf:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+volumes: {prom: {}, graf: {}}

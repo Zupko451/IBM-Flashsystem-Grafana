@@ -1,0 +1,79 @@
+# IBM exporter: one pod per array (deploy.sh sets replicas), so one dead array can't blank the others.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sv-exporter
+  labels: {app: sv-exporter, part-of: flashsystem-monitoring}
+spec:
+  clusterIP: None
+  selector: {app: sv-exporter}
+  ports: [{name: metrics, port: 9119, targetPort: metrics}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sv-exporter
+  labels: {app: sv-exporter, part-of: flashsystem-monitoring}
+spec:
+  serviceName: sv-exporter
+  replicas: 1
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: sv-exporter}}
+  template:
+    metadata: {labels: {app: sv-exporter}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: pick-array
+          image: IMAGE_HELPER
+          command: [sh, -c, 'python /app/sv_helper.py split "$HOSTNAME" /work/spectrumVirtualize.yml']
+          resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 128Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: config, mountPath: /etc/sv, readOnly: true}, {name: work, mountPath: /work}]
+      containers:
+        - name: exporter
+          image: IMAGE_EXPORTER
+          args: [--config.file=/work/spectrumVirtualize.yml, --collector.lsnodestats, --collector.lsmdiskgrp]
+          ports: [{name: metrics, containerPort: 9119}]
+          readinessProbe: {tcpSocket: {port: metrics}}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: work, mountPath: /work, readOnly: true}]
+      volumes:
+        - {name: config, secret: {secretName: flashsystem-config}}
+        - {name: work, emptyDir: {medium: Memory, sizeLimit: 1Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sv-helper
+  labels: {app: sv-helper, part-of: flashsystem-monitoring}
+spec:
+  selector: {app: sv-helper}
+  ports: [{name: metrics, port: 9120, targetPort: metrics}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sv-helper
+  labels: {app: sv-helper, part-of: flashsystem-monitoring}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: sv-helper}}
+  template:
+    metadata: {labels: {app: sv-helper}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: helper
+          image: IMAGE_HELPER
+          ports: [{name: metrics, containerPort: 9120}]
+          readinessProbe: {tcpSocket: {port: metrics}}
+          livenessProbe: {tcpSocket: {port: metrics}, initialDelaySeconds: 30, periodSeconds: 30}
+          resources: {requests: {cpu: 20m, memory: 96Mi}, limits: {memory: 384Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: config, mountPath: /etc/sv, readOnly: true}]
+      volumes: [{name: config, secret: {secretName: flashsystem-config}}]

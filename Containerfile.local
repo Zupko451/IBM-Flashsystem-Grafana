@@ -1,0 +1,16 @@
+# IBM's exporter, unmodified, for one array per container. Used by compose.yaml.
+# The first stage matches Containerfile, so Podman reuses the earlier build.
+FROM docker.io/library/golang:1.24 AS build
+RUN git clone https://github.com/IBM/spectrum-virtualize-exporter.git /src \
+ && cd /src && git checkout 57116ba
+WORKDIR /src
+RUN CGO_ENABLED=0 go build -o /exporter .
+
+FROM docker.io/library/python:3.12-slim
+RUN pip install --no-cache-dir prometheus_client==0.21.1 PyYAML==6.0.2 requests==2.32.3
+COPY --from=build /exporter /usr/local/bin/exporter
+COPY helper/sv_helper.py /app/sv_helper.py
+USER 1001
+EXPOSE 9119
+# ARRAY is the position in spectrumVirtualize.yml, starting at 0. The one-array copy stays inside the container.
+CMD ["sh", "-c", "umask 077 && python /app/sv_helper.py split \"$ARRAY\" /tmp/sv.yml && exec exporter --config.file=/tmp/sv.yml --collector.lsnodestats --collector.lsmdiskgrp"]

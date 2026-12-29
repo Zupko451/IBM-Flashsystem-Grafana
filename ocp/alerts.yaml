@@ -1,0 +1,79 @@
+# Starting thresholds. Agree them with the NOC before anyone is paged.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flashsystem-alerts
+  labels: {part-of: flashsystem-monitoring}
+spec:
+  groups:
+    - name: flashsystem
+      rules:
+        - alert: FlashSystemNotAnswering
+          expr: fs_up == 0 and on (resource) fs_login_ok == 1
+          for: 5m
+          labels: {severity: critical}
+          annotations: {summary: "{{ $labels.resource }} ({{ $labels.address }}) isn't answering the monitoring"}
+        - alert: FlashSystemLoginRejected
+          expr: fs_login_ok == 0
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }} rejects the monitoring login"}
+        - alert: FlashSystemMonitoringStopped
+          expr: absent(fs_up)
+          for: 10m
+          labels: {severity: critical}
+          annotations: {summary: "No FlashSystem health data is arriving. Check the sv-helper pod"}
+        - alert: FlashSystemPerformanceDataMissing
+          expr: up{job="sv-exporter"} == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations: {summary: "No performance data from {{ $labels.pod }}"}
+        - alert: FlashSystemPartFailed
+          expr: fs_component_state == 2
+          for: 5m
+          labels: {severity: critical}
+          annotations: {summary: "{{ $labels.resource }}: {{ $labels.kind }} {{ $labels.component }} is {{ $labels.state }}"}
+        - alert: FlashSystemPartWarning
+          expr: fs_component_state == 1
+          for: 30m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }}: {{ $labels.kind }} {{ $labels.component }} is {{ $labels.state }}"}
+        - alert: FlashSystemNewAlerts
+          expr: delta(fs_unfixed_alerts[15m]) > 0
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }} has new unfixed alerts in its event log"}
+        - alert: FlashSystemVolumesOffline
+          expr: fs_volumes{status="offline"} > 0
+          for: 10m
+          labels: {severity: critical}
+          annotations: {summary: "{{ $labels.resource }} has {{ $value }} offline volumes"}
+        - alert: FlashSystemRPOMissed
+          expr: fs_replication_within_rpo == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.volume_group }} is outside its RPO (reported by {{ $labels.resource }})"}
+        - alert: FlashSystemReplicationNotRunning
+          expr: fs_replication_running == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations: {summary: "Replication of {{ $labels.volume_group }} is {{ $labels.state }} (reported by {{ $labels.resource }})"}
+        - alert: FlashSystemPartnershipDown
+          expr: fs_partnership_up == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }}: partnership with {{ $labels.partner }} is {{ $labels.state }}"}
+        - alert: FlashSystemPhysicalCapacityHigh
+          expr: system_physical_capacity_used_percent > 80
+          for: 30m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }} physical capacity is {{ $value | printf \"%.0f\" }}% used"}
+        - alert: FlashSystemPhysicalCapacityCritical
+          expr: system_physical_capacity_used_percent > 90
+          for: 10m
+          labels: {severity: critical}
+          annotations: {summary: "{{ $labels.resource }} physical capacity is {{ $value | printf \"%.0f\" }}% used"}
+        - alert: FlashSystemPoolSpaceHigh
+          expr: 100 * (1 - mdiskgrp_free_capacity / (mdiskgrp_capacity > 0)) > 85
+          for: 30m
+          labels: {severity: warning}
+          annotations: {summary: "{{ $labels.resource }} pool {{ $labels.name }} is {{ $value | printf \"%.0f\" }}% used"}
