@@ -84,7 +84,7 @@ The first build downloads from docker.io, github.com, proxy.golang.org, pypi.org
   [Apache License 2.0](https://github.com/IBM/spectrum-virtualize-exporter/blob/master/LICENSE). It's used unmodified.
   Its authors aren't involved in this kit, so please report problems with the kit here, not to them.
 - [Prometheus](https://prometheus.io) and [Grafana](https://grafana.com) are the work of their own projects.
-- The helper and dashboard were written with AI assistance (Claude), with ideas from an IBM Bob prototype.
+- The helper and dashboard were written with AI assistance from IBM Bob prototype.
 
 ## On OpenShift
 To add FlashSystem to an existing OpenShift Prometheus and Grafana, see [ocp/README.md](ocp/README.md).
